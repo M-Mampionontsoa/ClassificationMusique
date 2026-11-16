@@ -80,3 +80,9 @@ if __name__ == "__main__":
     for cache in [8, 16, 32, 64, 128]:
         res.append(lancer("cache=" + str(cache), 0.5, 0.0, cache))
     sauver(res, "exp3_taille_reseau")
+
+    # 4. Limite de stabilité (descente simple)
+    res = []
+    for eta in [2.0, 5.0, 10.0, 20.0]:
+        res.append(lancer("eta=" + str(eta), eta, 0.0))
+    sauver(res, "exp4_grands_taux")
