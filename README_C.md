@@ -173,16 +173,6 @@ Les temps dépendent de l'ordinateur utilisé.
 - Méthodes d'ordre deux (Newton) discutées dans le rapport, mais non testées :
   la hessienne ferait 2186 x 2186 entrées.
 
-## Reste à faire
-
-- [ ] Pousser la branche (`src/`, `resultats/experiences/`, `rapport/`).
-- [ ] Montrer l'expérience 3 à B et demander son avis sur la taille du réseau.
-- [ ] Demander à A sa matrice de confusion pour relier coût et performance.
-- [ ] (Optionnel) tester des `eta` plus grands (2, 5, 10, 20) pour chercher la
-      limite de stabilité, puis mettre à jour le rapport.
-- [ ] Relecture croisée de `rapport/partie_C.tex`.
-- [ ] Préparer l'oral : formule de descente de gradient, momentum, lecture
-      des courbes.
 
 ## Lien avec le rapport
 
