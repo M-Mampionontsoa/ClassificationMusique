@@ -1,4 +1,4 @@
-#!/home/ayan/L3/Mr_Patrick/ProjetS6/.venv/bin/python3
+#!/home/emiliah/Documents/L3/Analyse/CNN/code/ClassificationMusique/.venv/bin/python
 import sys
 from numpy._configtool import main
 if __name__ == '__main__':

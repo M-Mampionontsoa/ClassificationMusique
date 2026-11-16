@@ -1,0 +1,194 @@
+% Partie C du rapport : optimisation et convergence.
+% Pour fusionner avec le rapport commun, ne garder que ce qui se trouve
+% entre \begin{document} et \end{document} (ou utiliser \input).
+% Les passages marqués "A COMPLETER" dépendent des résultats des
+% expériences : ne rien écrire avant d'avoir lancé src/experiences.py.
+
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[margin=2.5cm]{geometry}
+
+\graphicspath{{../resultats/experiences/}}
+
+\begin{document}
+
+\section{Optimisation et convergence}
+
+\subsection{Objectif de l'optimisation et fonction de co\^ut}
+
+Notre r\'eseau a la forme $57 \to 32 \to 10$. Ses param\`etres sont les
+matrices de poids $W_1$ et $W_2$ et les biais $b_1$ et $b_2$, soit en tout
+$57 \times 32 + 32 + 32 \times 10 + 10 = 2186$ param\`etres, que l'on
+regroupe dans un vecteur $\theta$.
+
+Pour un lot de $N$ morceaux et $K = 10$ genres, le co\^ut est l'erreur
+quadratique moyenne
+\[
+E(\theta) = \frac{1}{NK} \sum_{n=1}^{N} \sum_{k=1}^{K}
+\bigl(a_{n,k} - y_{n,k}\bigr)^2 ,
+\]
+o\`u $a_{n,k}$ est la sortie sigmo\"ide du r\'eseau et $y_{n,k}$ la valeur
+attendue (encodage one-hot). Apprendre revient donc \`a r\'esoudre
+$\min_{\theta} E(\theta)$. Le gradient $\nabla E(\theta)$ est calcul\'e par
+la r\'etropropagation, qui est la partie du membre B. Mon travail consiste
+\`a utiliser ce gradient pour modifier les param\`etres.
+
+\subsection{Descente de gradient}
+
+Pour un d\'eplacement $d$ petit, un d\'eveloppement \`a l'ordre un donne
+\[
+E(\theta + d) \approx E(\theta) + \nabla E(\theta)^{T} d .
+\]
+Si on choisit $d = -\eta \, \nabla E(\theta)$ avec $\eta > 0$, on obtient
+\[
+E(\theta + d) \approx E(\theta) - \eta \, \|\nabla E(\theta)\|^2 ,
+\]
+donc le co\^ut diminue tant que $\eta$ est assez petit et que le gradient
+n'est pas nul. D'o\`u la r\`egle de mise \`a jour
+\[
+\theta_{t+1} = \theta_t - \eta \, \nabla E(\theta_t) .
+\]
+Cette approximation n'est valable que pour un pas petit. Si $\eta$ est trop
+grand, le terme n\'eglig\'e peut dominer et le co\^ut peut augmenter, ce qui
+explique l'importance du taux d'apprentissage.
+
+Dans notre code, le gradient est calcul\'e sur des mini-lots de 64 morceaux
+tir\'es au hasard \`a chaque \'epoque. Le jeu d'apprentissage compte 787
+morceaux, ce qui fait 13 mises \`a jour par \'epoque. Le gradient d'un
+mini-lot est une estimation bruit\'ee du gradient complet. Une \'epoque est
+un passage sur tout le jeu d'apprentissage.
+
+\subsection{Choix des taux d'apprentissage et protocole exp\'erimental}
+
+Pour que les comparaisons soient justes, toutes les exp\'eriences respectent
+les m\^emes conditions :
+\begin{itemize}
+  \item m\^emes donn\'ees (celles pr\'epar\'ees par le membre A) ;
+  \item m\^eme nombre d'\'epoques et m\^eme taille de mini-lot (64) ;
+  \item m\^eme graine al\'eatoire (42), donc m\^emes poids de d\'epart et
+        m\^eme ordre de tirage des mini-lots ;
+  \item un seul param\`etre change d'une exp\'erience \`a l'autre ;
+  \item le co\^ut est mesur\'e \`a la fin de chaque \'epoque sur tout le jeu
+        d'apprentissage.
+\end{itemize}
+
+Les exp\'eriences pr\'evues sont les suivantes (\`a adapter si les valeurs
+changent).
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Exp\'erience & Param\`etre qui varie & Valeurs \\
+\midrule
+1. Taux d'apprentissage & $\eta$ & 0,001 ; 0,01 ; 0,1 ; 0,5 ; 1,0 \\
+2. Momentum & $\beta$ (avec $\eta = 0{,}1$) & 0 ; 0,5 ; 0,9 \\
+3. Taille du r\'eseau & couche cach\'ee & 8 ; 16 ; 32 ; 64 ; 128 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le temps de calcul est mesur\'e pour chaque essai. La pr\'ecision sur le jeu
+de test est donn\'ee \`a titre indicatif : l'\'evaluation officielle
+(pr\'ecision et matrice de confusion) est la partie du membre A.
+
+\subsection{Le momentum}
+
+Le momentum garde en m\'emoire une partie de la mise \`a jour pr\'ec\'edente.
+Avec une vitesse $v$ initialis\'ee \`a z\'ero, on utilise
+\[
+v_t = \beta \, v_{t-1} + \nabla E(\theta_t), \qquad
+\theta_{t+1} = \theta_t - \eta \, v_t .
+\]
+Avec $\beta = 0$, on retrouve exactement la descente de gradient simple.
+
+Si le gradient reste \`a peu pr\`es constant, la vitesse tend vers
+$v = g/(1-\beta)$, donc le pas effectif devient $\eta/(1-\beta)$. Pour
+$\beta = 0{,}9$, le pas est environ dix fois plus grand dans une direction
+stable. Il faut en tenir compte quand on compare avec la descente simple.
+
+Le code du membre B \'ecrit le momentum sous la forme
+$v' \leftarrow \mu v' - \eta g$ puis $w \leftarrow w + v'$. C'est la m\^eme
+m\'ethode : il suffit de poser $v' = -\eta v$ et $\mu = \beta$.
+
+\subsection{R\'esultats et analyse de convergence}
+
+% A COMPLETER apres avoir lance : python -m src.experiences
+
+\subsubsection{Influence du taux d'apprentissage}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{exp1_taux_apprentissage.png}
+\caption{Co\^ut en fonction de l'\'epoque pour plusieurs valeurs de $\eta$.}
+\end{figure}
+
+% A COMPLETER : pour chaque eta, dire si le cout diminue lentement,
+% regulierement, oscille ou diverge (NaN). Ne decrire que ce qu'on voit.
+
+\subsubsection{Descente simple et momentum}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{exp2_momentum.png}
+\caption{Descente simple et momentum, avec le m\^eme $\eta$.}
+\end{figure}
+
+% A COMPLETER : le momentum change-t-il la vitesse ? la stabilite ?
+% Relier a la remarque sur le pas effectif eta/(1-beta).
+
+\subsubsection{Influence de la taille du r\'eseau}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{exp3_taille_reseau.png}
+\caption{Co\^ut en fonction de l'\'epoque pour plusieurs tailles de couche
+cach\'ee.}
+\end{figure}
+
+% A COMPLETER (avec le membre B) : effet sur le cout, le temps de calcul,
+% l'ecart entre precision d'apprentissage et precision de test.
+
+\subsection{Tableau de comparaison des m\'ethodes}
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+M\'ethode & $\eta$ & $\beta$ & Co\^ut final & Pr\'ec. train
+ & Pr\'ec. test & Temps (s) \\
+\midrule
+Descente simple &  &  &  &  &  &  \\
+Momentum        &  &  &  &  &  &  \\
+Momentum        &  &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% A COMPLETER avec resultats/experiences/*.csv
+
+\subsection{Limites et conclusion}
+
+Nos conclusions ont plusieurs limites. Chaque essai n'est fait qu'avec une
+seule graine, donc une diff\'erence faible entre deux m\'ethodes peut venir
+du hasard. Les mini-lots ajoutent du bruit au gradient. Le r\'eseau utilise
+des sigmo\"ides avec une erreur quadratique, ce qui n'est pas le choix le
+plus classique pour de la classification (softmax et entropie crois\'ee sont
+une extension possible). Enfin, la pr\'ecision de test donn\'ee ici est
+indicative.
+
+Nous n'avons pas test\'e les m\'ethodes d'ordre deux. La m\'ethode de Newton
+utilise la hessienne : $\theta_{t+1} = \theta_t - H^{-1}\nabla E(\theta_t)$.
+Ici $H$ serait une matrice $2186 \times 2186$, soit environ 4,8 millions
+d'entr\'ees, et r\'esoudre le syst\`eme co\^ute de l'ordre de $2186^3
+\approx 10^{10}$ op\'erations par it\'eration. De plus, la hessienne n'est
+pas forc\'ement d\'efinie positive pour un r\'eseau de neurones. C'est une
+raison de rester sur des m\'ethodes d'ordre un.
+
+% A COMPLETER : conclusion basee uniquement sur les mesures. Ne pas
+% affirmer qu'une methode est meilleure si les courbes ne le montrent pas.
+
+\end{document}
